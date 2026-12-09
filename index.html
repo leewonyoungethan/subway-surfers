@@ -48,7 +48,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--blue); outl
 #timePill { background: var(--yellow); min-width: 96px; }
 #timePill.low { background: var(--pink); color: #fff; }
 #timePill.low small { color: #fff; }
-#hearts { color: var(--pink); letter-spacing: 1px; }
+#spdPill.fast { background: var(--pink); color: #fff; } #spdPill.fast small { color: #fff; }
 #spd { font-size: 10px; font-weight: 700; color: var(--blue); margin-top: 1px; }
 .pwbar { position: fixed; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 72px); z-index: 3; pointer-events: none;
   display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; padding-left: 16px; padding-right: 16px; }
@@ -144,6 +144,14 @@ form.save button { flex: none; font: 400 17px var(--display); padding: 0 16px; b
 .bossintro strong { font: 400 clamp(26px, 8vw, 40px) var(--display); color: #fff; -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; background: #1d1a2b; padding: 2px 14px; border-radius: 10px; }
 .bossintro span { font: 900 13px var(--body); color: #fff; background: #1d1a2b; padding: 2px 10px; border-radius: 8px; }
 @keyframes bossin { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.musicrow { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.musicrow .mapb { font-size: 13px; padding: 8px 4px; align-items: center; }
+.ytbox { position: fixed; z-index: 4; right: max(14px, env(safe-area-inset-right, 0px)); top: calc(env(safe-area-inset-top, 0px) + 112px);
+  padding: 6px; border-radius: 14px; display: flex; flex-direction: column; gap: 4px; }
+body.title-on .ytbox { top: calc(env(safe-area-inset-top, 0px) + 56px); }
+.yt-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; font: 900 11px var(--body); padding: 0 2px; }
+.yt-h button { font: 700 11px var(--body); background: #fff; border: 2px solid var(--ink); border-radius: 8px; padding: 1px 8px; cursor: pointer; }
+.ytbox iframe { display: block; width: 200px; height: 200px; border: 0; border-radius: 8px; }
 @media (min-aspect-ratio: 21/20) {
   .screen { flex-direction: row; align-items: flex-end; }
   .logo { align-self: flex-start; }
@@ -156,8 +164,8 @@ form.save button { flex: none; font: 400 17px var(--display); padding: 0 16px; b
 
 <div class="hud" id="hud" hidden>
   <div class="pill"><small>점수</small><b id="score">0</b><span id="spd">58 km/h</span></div>
-  <div class="pill" id="timePill"><small>남은 시간</small><b id="time">3:00</b></div>
-  <div class="pill"><small>목숨</small><b id="hearts">♥♥♥</b></div>
+  <div class="pill" id="timePill"><small>거리</small><b id="time">0 m</b></div>
+  <div class="pill" id="spdPill"><small>속도</small><b id="hearts">58</b></div>
 </div>
 <div class="pwbar">
   <span class="chip pill" id="pw-magnet" style="--c:#ff8a95" hidden>회오리 가방 <b></b></span>
@@ -165,6 +173,10 @@ form.save button { flex: none; font: 400 17px var(--display); padding: 0 16px; b
   <span class="chip pill" id="pw-x2" style="--c:#ffe27a" hidden>특급 우표 ×2 <b></b></span>
 </div>
 <div id="toast"></div>
+<div class="ytbox card" id="ytBox" hidden>
+  <div class="yt-h"><span>♪ 유튜브 배경음악</span><button type="button" id="ytClose" aria-label="유튜브 음악 끄기">끄기</button></div>
+  <div id="ytPlayer"></div>
+</div>
 <div class="bossbar pill" id="bossbar" hidden><span>도둑 까마귀 <b>까망</b></span><i><em id="bossHp"></em></i></div>
 <div class="bossintro" id="bossIntro" hidden><small>WARNING</small><strong>도둑 까마귀 까망 등장!</strong><span>등불 폭죽을 주워서 맞혀요</span></div>
 <button type="button" id="snd" class="snd pill">♪ 소리 켬</button>
@@ -178,7 +190,7 @@ form.save button { flex: none; font: 400 17px var(--display); padding: 0 16px; b
 <div class="screen" id="title">
   <header class="logo">
     <h1>LETTER<br><span>RUSH</span></h1>
-    <span class="badge pill">축제까지 3분! 편지 배달 대작전</span>
+    <span class="badge pill">한 번 부딪히면 끝! 끝없는 편지 배달</span>
   </header>
   <section class="sheet card">
     <div class="sec">
@@ -188,6 +200,10 @@ form.save button { flex: none; font: 400 17px var(--display); padding: 0 16px; b
     <div class="sec">
       <div class="sec-h"><b>맵</b><span id="mapName"></span></div>
       <div class="maps" id="maps"></div>
+    </div>
+    <div class="sec" id="musicSec">
+      <div class="sec-h"><b>배경음악</b><span id="musicDesc">맵마다 다른 게임 음악</span></div>
+      <div class="musicrow"><button class="mapb btn" type="button" id="mus-game">게임 음악</button><button class="mapb btn" type="button" id="mus-yt">유튜브 곡</button></div>
     </div>
     <button class="go btn" id="startBtn" type="button">출발!</button>
     <div class="subrow">
@@ -215,10 +231,11 @@ form.save button { flex: none; font: 400 17px var(--display); padding: 0 16px; b
       <b>▼ 슬라이드</b><span>축제 현수막 밑으로 · 아래로 스와이프, ↓ / S</span>
       <b>증기 기관차</b><span>연기 뿜는 기관차는 옆 선로로 피해요</span>
       <b>편지</b><span>한 통에 50점. 많이 모을수록 축제 등불이 많이 켜져요</span>
-      <b>아이템</b><span><i style="background:#ff4d5e"></i>회오리 가방(편지 끌어오기) <i style="background:#37e2c8"></i>별빛 망토(부딪혀도 통과) <i style="background:#ffc93c"></i>특급 우표(편지 2배) <i style="background:#ff5d8f"></i>코코아(목숨 +1)</span>
-      <b>보스</b><span>남은 시간 50초쯤 <b>도둑 까마귀 까망</b>이 나타나요. 빨간 원에 떨어지는 먹물 폭탄은 피하거나 점프, 깃털 장벽은 슬라이드! <i style="background:#ff8a3d"></i>등불 폭죽을 주우면 까망에게 발사돼요. 6번 맞히면 +1500점</span>
-      <b>속도</b><span>약 58 km/h에서 시작해 3분 동안 130 km/h까지 빨라져요</span>
-      <b>점수</b><span>달린 거리 + 편지 점수 + 완주하면 남은 목숨당 500점</span>
+      <b>아이템</b><span><i style="background:#ff4d5e"></i>회오리 가방(편지 끌어오기) <i style="background:#37e2c8"></i>별빛 망토(부딪혀도 통과) <i style="background:#ffc93c"></i>특급 우표(편지 2배)</span>
+      <b>보스</b><span>50초쯤부터 <b>도둑 까마귀 까망</b>이 되풀이해서 나타나요(올 때마다 더 튼튼해져요). 빨간 원에 떨어지는 먹물 폭탄은 피하거나 점프, 깃털 장벽은 슬라이드! <i style="background:#ff8a3d"></i>등불 폭죽을 주우면 까망에게 발사돼요. 다 맞히면 +1500점, 35초 안에 못 잡으면 도망가요</span>
+      <b>목숨</b><span><b>하나뿐!</b> 한 번 부딪히면 끝나요. 시간 제한 없이 쓰러질 때까지 달려요</span>
+      <b>속도</b><span>약 60 km/h에서 시작해 시간이 갈수록 기하급수적으로 빨라져요 (1분 ≈ 120, 2분 ≈ 250, 2분 반 ≈ 360 km/h)</span>
+      <b>점수</b><span>달린 거리 + 편지 점수 + 보스 격파 점수</span>
     </div>
     <button class="closeb btn" type="button" data-close>닫기</button>
   </div>
@@ -272,6 +289,9 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { VignetteShader } from 'three/addons/shaders/VignetteShader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const $ = (id) => document.getElementById(id);
 const DURATION = 180, LANE = 2.4, WALLX = LANE * 1.5 + 1.7, STRIP = 216, PERIOD = 48;
@@ -285,7 +305,7 @@ const CHARS = [
   { id: 'mint', name: '민트', perk: 'score', desc: '점수 +10%', top: '#2fc7b0', pack: '#ff8a3d', pants: '#2b3a67', hair: '#3a2416', hat: '#ff5d8f', skin: '#f2c39b', acc: 'cap' },
   { id: 'sunny', name: '써니', perk: 'items', desc: '아이템 시간 +40%', top: '#ffcf3f', pack: '#3a7bff', pants: '#3a3650', hair: '#5a3a22', hat: '#ffcf3f', skin: '#f6d2b0', acc: 'hood' },
   { id: 'coco', name: '코코', perk: 'jump', desc: '점프가 더 높고 길어요', top: '#9b6bff', pack: '#37e2c8', pants: '#2a2e55', hair: '#1b1420', hat: '#ffd1e6', skin: '#e9b48e', acc: 'ears' },
-  { id: 'leo', name: '레오', perk: 'tough', desc: '부딪혀도 덜 느려지고 오래 버텨요', top: '#ff5a4e', pack: '#34344a', pants: '#2f384d', hair: '#141018', hat: '#ffffff', skin: '#a8714f', acc: 'band' },
+  { id: 'leo', name: '레오', perk: 'tough', desc: '한 판에 한 번, 부딪혀도 버텨요', top: '#ff5a4e', pack: '#34344a', pants: '#2f384d', hair: '#141018', hat: '#ffffff', skin: '#a8714f', acc: 'band' },
 ];
 const MAPS = {
   dusk: { name: '노을 도시', sky: ['#1e1450', '#8a3f8f', '#ffa070'], fog: '#d27a7e', fogNear: 30, fogFar: 140,
@@ -329,7 +349,7 @@ const perk = (p) => CH().perk === p;
 
   // ---------- sound (all synthesized with Web Audio) ----------
   const Sound = (() => {
-    let ac = null, master, music, sfxBus, noiseBuf, mode = 0;      // 0 all on, 1 sfx only, 2 muted
+    let ac = null, master, music, sfxBus, noiseBuf, mode = 0, ext = false;      // 0 all on, 1 sfx only, 2 muted
     try { mode = Math.max(0, Math.min(2, parseInt(localStorage.getItem('rd_snd') || '0', 10) || 0)); } catch (e) {}
     const SONGS = {
       dusk:   { root: 220.0, bpm: 118, scale: [0, 2, 3, 5, 7, 8, 10], prog: [0, 5, 2, 6], lead: 'square', seed: 3 },
@@ -359,7 +379,7 @@ const perk = (p) => CH().perk === p;
     function applyMode() {
       if (!ac) return;
       master.gain.value = mode === 2 ? 0 : 0.9;
-      music.gain.value = mode === 0 ? 0.28 : 0;
+      music.gain.value = mode === 0 && !ext ? 0.28 : 0;
     }
     function tone(f, dur, type, vol, when, f2, dest) {
       const t = (when || ac.currentTime), o = ac.createOscillator(), g = ac.createGain();
@@ -452,7 +472,7 @@ const perk = (p) => CH().perk === p;
       if (!ac) return;
       if (document.hidden) ac.suspend().catch(() => {}); else ac.resume().catch(() => {});
     });
-    return { init, sfx, startMusic, stopMusic, setTempo, cycle, mode: () => mode };
+    return { init, sfx, startMusic, stopMusic, setTempo, cycle, mode: () => mode, setExternalMusic: (v) => { ext = v; applyMode(); } };
   })();
   const SND_LABEL = ['♪ 소리 켬', '♪ 효과음만', '♪ 소리 끔'];
 
@@ -470,6 +490,8 @@ const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.5, 0.45, 0.82);
 composer.addPass(bloom);
+const vignette = new ShaderPass(VignetteShader); vignette.uniforms.offset.value = 0.95; vignette.uniforms.darkness.value = 1.15; composer.addPass(vignette);
+{ const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); }
 composer.addPass(new OutputPass());
 let W = 1, H = 1;
 function resize() {
@@ -545,7 +567,7 @@ TX.trainWin.wrapS = THREE.RepeatWrapping;
 const ICONS = { magnet: iconTex('magnet'), shield: iconTex('shield'), x2: iconTex('x2'), heart: iconTex('heart'), rocket: iconTex('rocket') };
 
 // ======================= shared materials / geometries =======================
-const std = (color, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.75, metalness: 0 }, o));
+const std = (color, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.75, metalness: 0, envMapIntensity: 0.35 }, o));
 const GEO = {
   box: new THREE.BoxGeometry(1, 1, 1),
   sphere: new THREE.SphereGeometry(1, 20, 14),
@@ -585,7 +607,7 @@ function mesh(geo, mat, sx, sy, sz, x = 0, y = 0, z = 0, shadow = true) {
 // ======================= lights =======================
 const hemi = new THREE.HemisphereLight('#ffffff', '#444444', 1.4); scene.add(hemi);
 const sun = new THREE.DirectionalLight('#ffffff', 2.5);
-sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 140 });
 sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
 scene.add(sun); scene.add(sun.target);
@@ -673,7 +695,38 @@ function buildWorld() {
     });
     strip.add(mu, band);
   }
+  buildFestival(m);
   buildDeco(m);
+}
+
+function buildFestival(m) {
+  // lantern strings across the tracks every 24 m (periodic with the strip)
+  const nS = Math.floor(STRIP / 24), per = 11, cols = ['#ffb347', '#ff7aa2', '#ffd166', '#7ff0dc', '#b39cff'].map(c => new THREE.Color(c));
+  const lan = inst(new THREE.SphereGeometry(0.22, 12, 10), new THREE.MeshBasicMaterial({ color: '#ffffff' }), nS * per);
+  const poles = inst(new THREE.CylinderGeometry(0.07, 0.09, 1, 8), std('#2a2438', { roughness: 0.5, metalness: 0.4 }), nS * 2, true);
+  const segs = [];
+  for (let i = 0; i < nS; i++) {
+    const z = -(i * 24 + 12);
+    for (let k = 0; k < per; k++) {
+      const u = k / (per - 1), x = -WALLX + u * 2 * WALLX, y = 6.4 - Math.sin(u * Math.PI) * 1.0;
+      setInst(lan, i * per + k, x, y - 0.32, z, 1, 1.3, 1); lan.setColorAt(i * per + k, cols[(k + i) % cols.length]);
+      if (k % 2 === 1) { const gs = glowSprite(cols[(k + i) % cols.length], 1.1, 0.4); gs.position.set(x, y - 0.32, z); strip.add(gs); }
+    }
+    for (let k = 0; k < 20; k++) for (const u of [k / 20, (k + 1) / 20]) segs.push(new THREE.Vector3(-WALLX + u * 2 * WALLX, 6.4 - Math.sin(u * Math.PI) * 1.0, z));
+    setInst(poles, i * 2, -WALLX, 3.3, z, 1, 6.6, 1); setInst(poles, i * 2 + 1, WALLX, 3.3, z, 1, 6.6, 1);
+  }
+  strip.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(segs), new THREE.LineBasicMaterial({ color: '#2a2438' })));
+  strip.add(lan, poles);
+  // grass tufts and pebbles beside the tracks and beyond the walls
+  const tint = m.deco === 'pine' ? '#ffffff' : m.deco === 'cactus' ? '#9a6a34' : m.deco === 'lamp' ? '#3a6a4a' : '#2f7a3a';
+  const tuftC = new THREE.Color(m.ground).lerp(new THREE.Color(tint), 0.6), pebC = new THREE.Color(m.bed).lerp(new THREE.Color('#ffffff'), 0.2);
+  const base = [];
+  for (let j = 0; j < 80; j++) { const side = j % 2 ? 1 : -1, inner = hash(j * 3) < 0.4; base.push([side * (inner ? 3.8 + hash(j * 5) * 1.2 : WALLX + 0.6 + hash(j * 7) * 10), hash(j * 11) * 48, hash(j * 13)]); }
+  const all = []; for (let r = 0; r * 48 < STRIP; r++) for (const b of base) { const z = b[1] + r * 48; if (z < STRIP) all.push([b[0], z, b[2]]); }
+  const tuft = inst(new THREE.ConeGeometry(0.1, 0.45, 4), std(tuftC, { flatShading: true, roughness: 0.95 }), all.length);
+  const peb = inst(new THREE.DodecahedronGeometry(0.15, 0), std(pebC, { flatShading: true, roughness: 0.9 }), all.length);
+  all.forEach(([x, z, k], n) => { setInst(tuft, n, x, 0.2, -z, 1 + k, 1 + k * 0.9, 1 + k, k * 6); setInst(peb, n, x + 0.4, 0.06, -z - 0.7, 0.8 + k, 0.55 + k * 0.4, 0.9 + k, k * 9, k * 3); });
+  strip.add(tuft, peb);
 }
 
 function buildDeco(m) {
@@ -862,6 +915,8 @@ function makeObstacle(o) {
     }
     g.add(mesh(new THREE.SphereGeometry(0.2, 12, 8), MAT.head, 1, 1, 1, 0, 2.15, -0.1, false));
     const hl = glowSprite('#fff1c0', 3, 0.9); hl.position.set(0, 2.15, 0.15); g.add(hl);
+    const beam = new THREE.Mesh(new THREE.ConeGeometry(1.7, 9, 20, 1, true).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#fff1c0', transparent: true, opacity: 0.09, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+    beam.position.set(0, 2.0, 4.6); g.add(beam);
     for (let z = -7.2; z > -L + 0.5; z -= 4.4) {        // wooden mail wagons
       g.add(mesh(GEO.box, MAT.wood, 2.0, 2.3, 4.0, 0, 1.75, z - 2));
       g.add(mesh(GEO.box, MAT.roof, 2.15, 0.15, 4.1, 0, 2.95, z - 2));
@@ -972,7 +1027,7 @@ function updateLines(dt, v) {
 }
 
 // ======================= boss: 도둑 까마귀 까망 =======================
-const BOSS_T = 130, BOSS_HP = 6;
+const BOSS_HP = 6;
 let bossObj = null;
 function buildBoss() {
   const g = new THREE.Group();
@@ -1005,7 +1060,8 @@ function buildBoss() {
 function bossWorld() { const B = st.boss; return new THREE.Vector3(B.x, B.y, -(st.dist + B.ahead)); }
 function startBoss() {
   if (!bossObj) buildBoss();
-  st.boss = { phase: 'intro', hp: BOSS_HP, t: 0, nextAtk: 1.2, nextRocket: 0.6, x: 0, tx: 0, y: 7, ahead: 95, flash: 0 };
+  st.bossNo++; const hp = 4 + st.bossNo * 2;
+  st.boss = { phase: 'intro', hp, maxHp: hp, t: 0, nextAtk: 1.2, nextRocket: 0.6, x: 0, tx: 0, y: 7, ahead: 95, flash: 0 };
   scene.add(bossObj.g); bossObj.g.visible = true;
   Sound.sfx('warn'); Sound.sfx('caw'); Sound.startMusic('boss');
   const b = $('bossIntro'); b.hidden = false; setTimeout(() => { b.hidden = true; }, 2400);
@@ -1048,7 +1104,7 @@ function fireRocket() {
 }
 function defeatBoss() {
   const B = st.boss; B.phase = 'down'; B.t = 0;
-  st.bossPts = 1500;
+  st.bossPts += 1500; st.bossKills++;
   toast('까망을 물리쳤다! +1500'); Sound.sfx('victory'); Sound.startMusic(mapId);
   const bw = bossWorld();
   for (const c of ['#ffd166', '#ff7aa2', '#6fd6ff', '#fff6e0', '#2c2450']) burst(bw.x, bw.y, bw.z, c, 50, 10, 2, 6, 1.0);
@@ -1060,6 +1116,7 @@ function updateBoss(dt) {
   if (B.phase === 'intro') { B.ahead += (19 - B.ahead) * Math.min(1, dt * 1.4); B.y += (4.8 - B.y) * Math.min(1, dt * 2); if (B.t > 2.6) B.phase = 'fight'; }
   else if (B.phase === 'fight') {
     B.nextAtk -= dt; B.nextRocket -= dt;
+    if (B.t > 38) { B.phase = 'down'; B.t = 0; toast('까망이 편지를 들고 도망쳤어요!'); Sound.startMusic(mapId); $('bossbar').hidden = true; return; }
     if (B.nextAtk <= 0) { bossAttack(); B.nextAtk = 1.6 + Math.random() * 0.9; }
     if (B.nextRocket <= 0) {
       const lane = Math.floor(Math.random() * 3), it = { lane, x: laneX(lane), z: st.dist + 42, kind: 'rocket' };
@@ -1068,7 +1125,7 @@ function updateBoss(dt) {
     B.y = 4.8 + Math.sin(B.t * 2.2) * 0.35;
   } else if (B.phase === 'down') {
     B.ahead += dt * 30; B.y += dt * 7;
-    if (B.t > 2.5) { B.phase = 'gone'; scene.remove(bossObj.g); }
+    if (B.t > 2.5) { B.phase = 'gone'; scene.remove(bossObj.g); B.done = true; }
   }
   B.x += (B.tx - B.x) * Math.min(1, dt * 2.5);
   // falling ink bombs
@@ -1093,7 +1150,7 @@ function updateBoss(dt) {
       if (B.phase !== 'fight') continue;
       B.hp--; B.flash = 0.3; Sound.sfx('bosshit');
       for (const c of ['#ffd166', '#ff7aa2', '#6fd6ff']) burst(to.x, to.y, to.z, c, 22, 8, 1, 6, 0.8);
-      if (B.hp <= 0) defeatBoss(); else toast(`명중! 까망 체력 ${B.hp}/${BOSS_HP}`);
+      if (B.hp <= 0) defeatBoss(); else toast(`명중! 까망 체력 ${B.hp}/${B.maxHp}`);
     }
   }
 }
@@ -1110,12 +1167,12 @@ function renderBoss(t) {
 
 // ======================= game state =======================
 let st = null, running = false, idleDist = 0, endFreeze = 0;
-const baseSpeed = () => 16 + st.t * 0.08 + st.t * st.t * 0.0002;
+const baseSpeed = () => Math.min(140, 17 * Math.exp(st.t / 85));   // exponential: ~60 km/h → 2 min ≈ 250 km/h
 const speed = () => baseSpeed() * (1 - st.slow * 0.25);
 const score = () => Math.floor((st.dist - st.startDist + st.coinPts + st.bossPts) * (perk('score') ? 1.1 : 1));
 function newGame() {
   clearObjects();
-  st = { t: 0, dist: idleDist, coins: 0, hearts: 3, lane: 1, px: 0, jy: 0, vy: 0, slide: 0, inv: 0, slow: 0, shake: 0,
+  st = { t: 0, dist: idleDist, prevDist: idleDist, coins: 0, guard: perk('tough') ? 1 : 0, nextBossT: 50, bossNo: 0, bossKills: 0, lane: 1, px: 0, jy: 0, vy: 0, slide: 0, inv: 0, slow: 0, shake: 0,
     nextZ: idleDist + 75, lv: 0, wasAir: false, pw: { magnet: 0, shield: 0, x2: 0 }, pwMax: { magnet: 1, shield: 1, x2: 1 }, coinPts: 0, startDist: idleDist, bossPts: 0, boss: null, rockets: [] };
 }
 function powerUp(k) {
@@ -1135,11 +1192,11 @@ function act(a) {
 function spawnRow(z, calm) {
   const lanes = [0, 1, 2].sort(() => Math.random() - 0.5);
   if (calm) { if (Math.random() < 0.7) for (let i = 0; i < 5; i++) { const c = { lane: lanes[0], x: laneX(lanes[0]), z: z + i * 3, ph: i }; c.mesh = makeCoin(c); live.coins.push(c); } return 0; }
-  const nBlock = st.t < 25 ? 1 : (Math.random() < 0.45 ? 2 : 1);
+  const nBlock = st.t < 12 ? 1 : (Math.random() < Math.min(0.65, 0.35 + st.t / 400) ? 2 : 1);
   let len = 0, trainUsed = false;
   for (let i = 0; i < nBlock; i++) {
     let type; const r = Math.random();
-    if (st.t > 12 && !trainUsed && r < 0.3) { type = 'train'; trainUsed = true; } else type = r < 0.65 ? 'low' : 'high';
+    if (st.t > 6 && !trainUsed && r < 0.35) { type = 'train'; trainUsed = true; } else type = r < 0.65 ? 'low' : 'high';
     const L = type === 'train' ? 16 : 0.5; len = Math.max(len, L);
     const o = { lane: lanes[i], type, z, len: L, color: Math.floor(Math.random() * 4) };
     o.mesh = makeObstacle(o); live.obs.push(o);
@@ -1147,7 +1204,7 @@ function spawnRow(z, calm) {
   const free = lanes[nBlock];
   if (Math.random() < 0.8) for (let i = 0; i < 6; i++) { const c = { lane: free, x: laneX(free), z: z - 4 + i * 3, ph: i }; c.mesh = makeCoin(c); live.coins.push(c); }
   if (st.t > 4 && Math.random() < 0.17) {
-    const kinds = ['magnet', 'magnet', 'shield', 'x2', 'x2']; if (st.hearts < 3) kinds.push('heart', 'heart');
+    const kinds = ['magnet', 'magnet', 'shield', 'x2', 'x2'];
     const it = { lane: free, x: laneX(free), z: z - 9, kind: kinds[Math.floor(Math.random() * kinds.length)] };
     it.mesh = makeItem(it); live.items.push(it);
   }
@@ -1163,7 +1220,7 @@ function toast(text) {
 function update(dt) {
   st.t += dt;
   const v = speed();
-  st.dist += v * dt;
+  st.prevDist = st.dist; st.dist += v * dt;
   st.px += (laneX(st.lane) - st.px) * Math.min(1, dt * 16);
   st.vy -= 24 * dt; st.jy = Math.max(0, st.jy + st.vy * dt); if (st.jy === 0 && st.vy < 0) st.vy = 0;
   st.slide = Math.max(0, st.slide - dt);
@@ -1171,29 +1228,28 @@ function update(dt) {
   for (const k in st.pw) st.pw[k] = Math.max(0, st.pw[k] - dt);
   st.slow = Math.max(0, st.slow - dt * 0.8);
   st.shake = Math.max(0, st.shake - dt * 3);
-  const lv = Math.floor(st.t / 30);
-  if (lv > st.lv) { st.lv = lv; toast(BEATS[Math.min(lv - 1, BEATS.length - 1)]); Sound.sfx('level'); }
-  Sound.setTempo(1 + Math.min(1, st.t / DURATION) * 0.3);
-  const secLeft = Math.ceil(DURATION - st.t);
-  if (secLeft <= 10 && secLeft !== st.lastTick) { st.lastTick = secLeft; Sound.sfx('tick'); }
+  const lv = Math.floor(st.t / 20);
+  if (lv > st.lv) { st.lv = lv; toast(`속도 UP! ${Math.round(baseSpeed() * 3.6)} km/h`); Sound.sfx('level'); }
+  Sound.setTempo(Math.min(1.6, 1 + st.t / 300));
   const air = st.jy > 0.02;
   if (st.wasAir && !air) { burst(st.px, 0.3, -st.dist, '#d8cfe0', 12, 2.5, 1); Sound.sfx('land'); }
   st.wasAir = air;
   if (st.slide > 0 && !air && Math.random() < 0.6) burst(st.px, 0.3, -st.dist + 0.3, '#d8cfe0', 1, 1.5, 1);
 
-  while (st.nextZ < st.dist + 125) {
-    const len = spawnRow(st.nextZ, st.t >= BOSS_T - 7 && !(st.boss && st.boss.phase === 'gone'));
-    const gapTime = Math.max(1.2, 2.4 - st.t * 0.0068);
-    st.nextZ += len + Math.max(14, speed() * gapTime);
+  const calm = st.boss ? (st.boss.phase === 'intro' || st.boss.phase === 'fight') : st.t >= st.nextBossT - 6;
+  while (st.nextZ < st.dist + Math.max(125, speed() * 2.4)) {
+    const len = spawnRow(st.nextZ, calm);
+    const gapTime = Math.max(0.8, 1.9 * Math.exp(-st.t / 140));
+    st.nextZ += len + Math.max(12, speed() * gapTime);
   }
 
-  if (!st.boss && st.t >= BOSS_T) startBoss();
+  if (!st.boss && st.t >= st.nextBossT) startBoss();
   if (st.boss) updateBoss(dt);
+  if (st.boss && st.boss.done) { st.boss = null; st.nextBossT = st.t + 70; for (const r of st.rockets) scene.remove(r.m); st.rockets = []; }
   const pl = Math.round(st.px / LANE) + 1;
   for (const o of live.obs) {
     if (o.hit || o.falling || o.lane !== pl) continue;
-    const a = o.z - st.dist, b = a + o.len;
-    if (a > 0.45 || b < -0.45) continue;
+    if (o.z > st.dist + 0.45 || o.z + o.len < st.prevDist - 0.45) continue;   // swept test: no tunnelling at high speed
     if (((o.type === 'low' || o.type === 'ink') && st.jy > 0.5) || ((o.type === 'high' || o.type === 'feather') && st.slide > 0)) continue;
     if (st.pw.shield > 0) {
       o.hit = true; o.fly = { vx: (Math.random() - .5) * 6, vy: 7 + Math.random() * 3, vz: -8, r: (Math.random() - .5) * 10, t: 0 };
@@ -1202,11 +1258,10 @@ function update(dt) {
       continue;
     }
     if (st.inv > 0) continue;
-    Sound.sfx('hit'); o.hit = true; st.hearts--;
-    st.inv = perk('tough') ? 3.5 : 2; st.slow = perk('tough') ? 0.45 : 1; st.shake = 1;
+    Sound.sfx('hit'); o.hit = true; st.shake = 1;
     burst(st.px, 1, -st.dist, '#ff5d8f', 30, 7);
-    toast(st.hearts > 0 ? `쿵! 남은 목숨 ${st.hearts}` : '쿵!');
-    if (st.hearts <= 0) { endGame('crash'); return; }
+    if (st.guard > 0) { st.guard--; st.inv = 2; st.slow = 0.6; toast('레오가 버텼어요! 다음엔 끝이에요'); continue; }
+    endGame('crash'); return;
   }
   for (let i = live.obs.length - 1; i >= 0; i--) {
     const o = live.obs[i];
@@ -1220,8 +1275,8 @@ function update(dt) {
   }
   for (let i = live.coins.length - 1; i >= 0; i--) {
     const c = live.coins[i], rel = c.z - st.dist;
-    if (st.pw.magnet > 0 && rel < 28 && rel > -1) { c.z -= rel * dt * 5; c.x += (st.px - c.x) * Math.min(1, dt * 7); c.fly = true; c.mesh.position.set(c.x, 1.0 + st.jy * 0.5, -c.z); }
-    if (Math.abs(c.x - st.px) < 1.1 && Math.abs(c.z - st.dist) < (c.fly ? 1.6 : 0.9)) {
+    if (st.pw.magnet > 0 && rel < Math.max(28, speed()) && rel > -1) { c.z -= rel * dt * 5; c.x += (st.px - c.x) * Math.min(1, dt * 7); c.fly = true; c.mesh.position.set(c.x, 1.0 + st.jy * 0.5, -c.z); }
+    if (Math.abs(c.x - st.px) < 1.1 && (c.fly ? Math.abs(c.z - st.dist) < 1.6 : (c.z < st.dist + 0.9 && c.z > st.prevDist - 0.9))) {
       st.coins++; st.coinPts += st.pw.x2 > 0 ? 100 : 50;
       st.chain = (st.t - (st.lastCoin || -9) < 0.45) ? (st.chain || 0) + 1 : 0; st.lastCoin = st.t; Sound.sfx('coin', st.chain);
       burst(c.x, 1.0 + st.jy * 0.5, -st.dist, st.pw.x2 > 0 ? '#fff3a0' : '#ffc93c', 10, 3.5);
@@ -1231,10 +1286,9 @@ function update(dt) {
   }
   for (let i = live.items.length - 1; i >= 0; i--) {
     const it = live.items[i];
-    if (Math.abs(it.x - st.px) < 1.1 && Math.abs(it.z - st.dist) < 1.1) { powerUp(it.kind); scene.remove(it.mesh); live.items.splice(i, 1); continue; }
+    if (Math.abs(it.x - st.px) < 1.1 && it.z < st.dist + 1.1 && it.z > st.prevDist - 1.1) { powerUp(it.kind); scene.remove(it.mesh); live.items.splice(i, 1); continue; }
     if (it.z - st.dist < -14) { scene.remove(it.mesh); live.items.splice(i, 1); }
   }
-  if (st.t >= DURATION) endGame('finish');
 }
 
 // ======================= input =======================
@@ -1292,6 +1346,7 @@ function frame(now) {
     runner.root.visible = !(st.inv > 0 && Math.floor(st.inv * 10) % 2 === 0);
     runner.shield.visible = st.pw.shield > 0 && !(st.pw.shield < 2 && Math.floor(t * 8) % 2);
     runner.wire.rotation.y += dt * 1.5; runner.wire.rotation.x += dt * 0.7;
+    if (v > 32) { const c = CH().top; for (const sx of [-0.22, 0.22]) burst(px + sx, 1.0 + st.jy, -dist + 0.4, c, 1, 0, 0, 0, Math.min(0.35, (v - 32) / 120)); }
     runner.magnet.visible = st.pw.magnet > 0;
     if (runner.magnet.visible) { const ph = (t * 1.6) % 1; runner.magnet.scale.setScalar(0.6 + ph * 1.6); runner.magnet.material.opacity = 0.8 * (1 - ph); }
   } else {
@@ -1305,7 +1360,7 @@ function frame(now) {
   const playing = running;
   const aspect = W / H, hHalf = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * aspect);
   const back = Math.max(6.5, 4.4 / Math.tan(hHalf) - 2);
-  const fov = playing ? Math.min(76, 60 + Math.max(0, v - 16) * 0.55) : 50;
+  const fov = playing ? Math.min(84, 60 + Math.max(0, v - 16) * 0.3) : 50;
   camera.fov += (fov - camera.fov) * Math.min(1, dt * 2);
   const wide = aspect > 1.05;
   const tp = playing ? new THREE.Vector3(px * 0.55, 2.4 + back * 0.2, -dist + back) : new THREE.Vector3(1.9, 1.8, -dist - (wide ? 6.2 : 6.4));
@@ -1317,6 +1372,7 @@ function frame(now) {
   camera.position.copy(camPos);
   if (st && st.shake > 0 && running) camera.position.add(new THREE.Vector3((Math.random() - .5) * 0.25 * st.shake, (Math.random() - .5) * 0.25 * st.shake, 0));
   camera.lookAt(camLook);
+  if (playing) camera.rotateZ((laneX(st.lane) - st.px) * 0.025);
   const tox = playing ? 0 : (wide ? W * 0.18 : -W * 0.14), toy = playing ? 0 : (wide ? 0 : H * 0.12);
   vo.x += (tox - vo.x) * Math.min(1, dt * 4); vo.y += (toy - vo.y) * Math.min(1, dt * 4);
   camera.setViewOffset(W, H, vo.x, vo.y, W, H);
@@ -1348,12 +1404,11 @@ function frame(now) {
 function hud() {
   $('score').textContent = score().toLocaleString();
   const B = st.boss, showB = !!B && (B.phase === 'intro' || B.phase === 'fight');
-  $('bossbar').hidden = !showB; if (showB) $('bossHp').style.width = `${(B.hp / BOSS_HP) * 100}%`;
-  $('spd').textContent = `편지 ${st.coins}통 · ${Math.round(speed() * 3.6)} km/h`;
-  const left = Math.max(0, DURATION - st.t);
-  $('time').textContent = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
-  $('timePill').classList.toggle('low', left < 15);
-  $('hearts').textContent = '♥'.repeat(Math.max(0, st.hearts)) + '♡'.repeat(3 - Math.max(0, st.hearts));
+  $('bossbar').hidden = !showB; if (showB) $('bossHp').style.width = `${(B.hp / B.maxHp) * 100}%`;
+  $('spd').textContent = `편지 ${st.coins}통${st.guard ? ' · 버티기 1' : ''}`;
+  const kmh = Math.round(speed() * 3.6);
+  $('time').textContent = `${Math.floor(st.dist - st.startDist).toLocaleString()} m`;
+  $('hearts').textContent = kmh; $('spdPill').classList.toggle('fast', kmh >= 250);
   for (const k of ['magnet', 'shield', 'x2']) {
     const el = $('pw-' + k), v = st.pw[k];
     el.hidden = v <= 0;
@@ -1365,12 +1420,12 @@ function showTitle(on) {
   $('title').hidden = !on; document.body.classList.toggle('title-on', on);
 }
 function start() {
-  Sound.init(); Sound.sfx('go'); Sound.startMusic(mapId);
+  Sound.init(); Sound.sfx('go'); Sound.startMusic(mapId); if (musicMode === 'yt') ytPlay();
   newGame(); running = true; saved = false; endFreeze = 0;
   showTitle(false); $('result').hidden = true; $('hud').hidden = false; $('pad').hidden = false;
   document.querySelectorAll('.modal').forEach(m => m.hidden = true);
   try { window.focus(); cv.focus({ preventScroll: true }); } catch (e) {}
-  hud(); toast('편지를 모으며 축제 광장까지!');
+  hud(); toast('한 번 부딪히면 끝! 최대한 멀리!');
 }
 function fireworks() {
   const cols = ['#ffd166', '#ff7aa2', '#6fd6ff', '#9b8cff', '#7ff0dc'];
@@ -1383,17 +1438,16 @@ function endGame(reason) {
   running = false;
   Sound.stopMusic(); Sound.sfx(reason === 'finish' ? 'win' : 'lose');
   document.querySelectorAll('.chip').forEach((e) => { e.hidden = true; });
-  const base = score(), bonus = reason === 'finish' ? st.hearts * 500 : 0;
+  const base = score(), bonus = 0;
   lastResult = { score: base + bonus, reason, char: charId };
   idleDist = st.dist; endFreeze = 0.8;
-  $('endReason').textContent = reason === 'finish' ? `축제 광장 도착! 편지 ${st.coins}통으로 등불 ${st.coins}개가 켜졌어요` : `${Math.floor(st.t)}초 만에 지쳐 쓰러졌어요 · 편지 ${st.coins}통은 지켜냈어요`;
+  $('endReason').textContent = `${Math.floor(st.t)}초 동안 ${Math.floor(st.dist - st.startDist).toLocaleString()} m를 달렸어요 · 마지막 속도 ${Math.round(baseSpeed() * 3.6)} km/h`;
   if (reason === 'finish') fireworks();
   $('finalScore').textContent = lastResult.score.toLocaleString();
   $('bossbar').hidden = true; $('bossIntro').hidden = true;
   const rows = [['달린 거리', `${Math.floor(st.dist - st.startDist).toLocaleString()} m`], [`모은 편지 ${st.coins}통`, `${st.coinPts.toLocaleString()}`]];
   if (perk('score')) rows.push(['민트 보너스', '+10%']);
-  if (st.boss) rows.push(st.bossPts ? ['도둑 까마귀 격파', '+1,500'] : ['도둑 까마귀', '도망쳤어요']);
-  if (reason === 'finish') rows.push([`완주 보너스 (♥${st.hearts})`, `${bonus.toLocaleString()}`]);
+  if (st.bossNo) rows.push([`도둑 까마귀 격파 ${st.bossKills}/${st.bossNo}`, `+${st.bossPts.toLocaleString()}`]);
   $('breakdown').innerHTML = '';
   for (const [a, b] of rows) { const x = document.createElement('span'); x.textContent = a; const y = document.createElement('span'); y.textContent = b; $('breakdown').append(x, y); }
   $('saveNote').textContent = ''; $('saveNote').className = 'note';
@@ -1405,14 +1459,14 @@ function endGame(reason) {
 const STORY = [
   { t: '오늘은 등불 축제 날', x: (n) => `일 년에 딱 한 번, 마을 사람들이 서로에게 편지를 보내고 그 수만큼 <b>등불</b>을 밝히는 날이에요.`, art: 'lanterns' },
   { t: '앗, 편지가 쏟아졌다!', x: (n) => `축제 초대장을 싣고 가던 <b>우편 증기 기관차</b>의 화물칸 문이 덜컹 열렸어요. 편지가 선로 위로 우수수 흩어졌어요!`, art: 'train' },
-  { t: '남은 시간은 3분', x: (n) => `축제가 시작되기까지 <b>단 3분</b>. 막내 배달부 <b>${n}</b>, 선로를 달려 편지를 모아 줘!`, art: 'clock' },
+  { t: '편지는 끝없이 흩어졌어', x: (n) => `막내 배달부 <b>${n}</b>, 선로를 따라 <b>최대한 멀리</b> 달려 편지를 모아 줘! 갈수록 빨라지고, <b>한 번 부딪히면 끝</b>이야.`, art: 'clock' },
   { t: '이렇게 달려요', x: (n) => `<b>소포 상자</b>는 점프, <b>축제 현수막</b>은 슬라이드, <b>증기 기관차</b>는 옆 선로로! 모은 편지 수만큼 등불이 켜져요.`, art: 'how' },
-  { t: '조심해, 도둑 까마귀!', x: (n) => `편지를 노리는 <b>도둑 까마귀 까망</b>이 마지막에 나타나요. 선로 위 <b>등불 폭죽</b>을 주워 까망에게 맞히고 편지를 되찾아요!`, art: 'crow' },
+  { t: '조심해, 도둑 까마귀!', x: (n) => `편지를 노리는 <b>도둑 까마귀 까망</b>이 달리는 동안 몇 번이고 나타나요. 선로 위 <b>등불 폭죽</b>을 주워 까망에게 맞히고 편지를 되찾아요!`, art: 'crow' },
 ];
 const ART = {
   lanterns: `<svg viewBox="0 0 300 150"><rect width="300" height="150" fill="#1e1450"/><rect y="105" width="300" height="45" fill="#2c1c46"/><path d="M0 105 L40 80 L60 95 L95 70 L130 98 L170 75 L210 96 L250 72 L300 100 V105 H0Z" fill="#3a2458"/><path d="M10 30 Q150 70 290 30" stroke="#ffe9b0" stroke-width="2" fill="none"/>${[40, 85, 130, 175, 220, 262].map((x, i) => `<g><line x1="${x}" y1="${30 + Math.sin(i) * 8 + 10}" x2="${x}" y2="${50 + Math.sin(i) * 8}" stroke="#ffe9b0"/><ellipse cx="${x}" cy="${62 + Math.sin(i) * 8}" rx="11" ry="14" fill="${['#ffb347', '#ff7aa2', '#ffd166'][i % 3]}"/><circle cx="${x}" cy="${62 + Math.sin(i) * 8}" r="22" fill="#ffd166" opacity=".18"/></g>`).join('')}<circle cx="250" cy="22" r="10" fill="#fff6d6"/></svg>`,
   train: `<svg viewBox="0 0 300 150"><rect width="300" height="150" fill="#ffad7a"/><rect y="112" width="300" height="38" fill="#5a4060"/><rect y="116" width="300" height="4" fill="#d8d0ea"/><rect x="20" y="70" width="90" height="40" rx="18" fill="#3a8cff" stroke="#1d1a2b" stroke-width="4"/><rect x="95" y="55" width="40" height="55" fill="#3a8cff" stroke="#1d1a2b" stroke-width="4"/><rect x="40" y="45" width="14" height="26" fill="#2c2a36"/><circle cx="47" cy="34" r="9" fill="#e8e4ee"/><circle cx="36" cy="20" r="11" fill="#e8e4ee"/><rect x="145" y="62" width="70" height="48" fill="#7a4a2e" stroke="#1d1a2b" stroke-width="4"/><rect x="170" y="70" width="22" height="40" fill="#1d1a2b"/>${[[205, 60, -20], [228, 40, 15], [250, 70, -35], [270, 35, 25], [238, 88, 10], [282, 62, -10]].map(([x, y, r]) => `<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-12" y="-8" width="24" height="16" fill="#fff6e0" stroke="#1d1a2b" stroke-width="2"/><path d="M-12 -8 L0 2 L12 -8" fill="none" stroke="#1d1a2b" stroke-width="2"/><circle r="3" cy="0" fill="#e0384f"/></g>`).join('')}<circle cx="45" cy="112" r="9" fill="#1d1a2b"/><circle cx="85" cy="112" r="9" fill="#1d1a2b"/><circle cx="160" cy="112" r="8" fill="#1d1a2b"/><circle cx="200" cy="112" r="8" fill="#1d1a2b"/></svg>`,
-  clock: `<svg viewBox="0 0 300 150"><rect width="300" height="150" fill="#ffd23f"/><circle cx="110" cy="75" r="52" fill="#fffaf0" stroke="#1d1a2b" stroke-width="6"/><line x1="110" y1="75" x2="110" y2="38" stroke="#1d1a2b" stroke-width="6" stroke-linecap="round"/><line x1="110" y1="75" x2="136" y2="75" stroke="#ff5c8a" stroke-width="6" stroke-linecap="round"/><text x="235" y="92" font-family="Black Han Sans, sans-serif" font-size="46" text-anchor="middle" fill="#1d1a2b">3:00</text><rect x="200" y="104" width="70" height="10" rx="5" fill="#1d1a2b"/><rect x="200" y="104" width="70" height="10" rx="5" fill="#ff5c8a" transform="scale(1 1)"/></svg>`,
+  clock: `<svg viewBox="0 0 300 150"><rect width="300" height="150" fill="#ffd23f"/><circle cx="110" cy="75" r="52" fill="#fffaf0" stroke="#1d1a2b" stroke-width="6"/><line x1="110" y1="75" x2="110" y2="38" stroke="#1d1a2b" stroke-width="6" stroke-linecap="round"/><line x1="110" y1="75" x2="136" y2="75" stroke="#ff5c8a" stroke-width="6" stroke-linecap="round"/><text x="235" y="92" font-family="Black Han Sans, sans-serif" font-size="46" text-anchor="middle" fill="#1d1a2b">∞</text><rect x="200" y="104" width="70" height="10" rx="5" fill="#1d1a2b"/><rect x="200" y="104" width="70" height="10" rx="5" fill="#ff5c8a" transform="scale(1 1)"/></svg>`,
   how: `<svg viewBox="0 0 300 150"><rect width="300" height="150" fill="#aee0ff"/><rect y="110" width="300" height="40" fill="#94c973"/><g transform="translate(25 0)"><rect x="0" y="82" width="34" height="28" fill="#c9925a" stroke="#1d1a2b" stroke-width="3"/><rect x="22" y="88" width="30" height="22" fill="#a8743f" stroke="#1d1a2b" stroke-width="3"/><rect x="8" y="62" width="26" height="20" fill="#c9925a" stroke="#1d1a2b" stroke-width="3"/><path d="M26 50 L26 22 M16 32 L26 22 L36 32" stroke="#1d1a2b" stroke-width="5" fill="none" stroke-linecap="round"/></g><g transform="translate(115 0)"><line x1="4" y1="40" x2="4" y2="110" stroke="#7a4a2e" stroke-width="5"/><line x1="66" y1="40" x2="66" y2="110" stroke="#7a4a2e" stroke-width="5"/><rect x="4" y="40" width="62" height="24" fill="#ff7aa2" stroke="#1d1a2b" stroke-width="3"/><path d="M35 78 L35 104 M25 94 L35 104 L45 94" stroke="#1d1a2b" stroke-width="5" fill="none" stroke-linecap="round"/></g><g transform="translate(205 0)"><rect x="4" y="66" width="56" height="40" rx="14" fill="#2ec4a8" stroke="#1d1a2b" stroke-width="3"/><rect x="14" y="48" width="12" height="20" fill="#2c2a36"/><circle cx="20" cy="40" r="7" fill="#e8e4ee"/><path d="M76 86 L96 86 M88 78 L96 86 L88 94" stroke="#1d1a2b" stroke-width="5" fill="none" stroke-linecap="round"/></g></svg>`,
   crow: `<svg viewBox="0 0 300 150"><rect width="300" height="150" fill="#2a1d5e"/><circle cx="250" cy="30" r="14" fill="#fff6d6"/><path d="M150 70 L60 40 L85 62 L40 58 L80 80 L150 86Z M150 70 L240 40 L215 62 L260 58 L220 80 L150 86Z" fill="#3a3060" stroke="#1d1a2b" stroke-width="3"/><ellipse cx="150" cy="80" rx="34" ry="28" fill="#2c2450" stroke="#1d1a2b" stroke-width="3"/><circle cx="150" cy="52" r="20" fill="#2c2450" stroke="#1d1a2b" stroke-width="3"/><rect x="128" y="44" width="44" height="12" rx="4" fill="#e0384f"/><circle cx="141" cy="50" r="4" fill="#ffe14a"/><circle cx="159" cy="50" r="4" fill="#ffe14a"/><path d="M144 58 L150 72 L156 58Z" fill="#ffb31a" stroke="#1d1a2b" stroke-width="2"/><ellipse cx="150" cy="116" rx="20" ry="16" fill="#a8743f" stroke="#1d1a2b" stroke-width="3"/><rect x="138" y="98" width="14" height="10" fill="#fff6e0" stroke="#1d1a2b" stroke-width="2" transform="rotate(-15 145 103)"/><g transform="translate(40 120) rotate(-35)"><rect x="-5" y="-14" width="10" height="24" fill="#ff8a3d" stroke="#1d1a2b" stroke-width="2"/><path d="M-5 -14 L0 -24 L5 -14Z" fill="#fff"/><path d="M-3 10 L0 20 L3 10Z" fill="#ffe27a"/></g><path d="M52 104 Q100 70 128 84" stroke="#ffe27a" stroke-width="3" stroke-dasharray="6 6" fill="none"/></svg>`,
 };
@@ -1427,13 +1481,13 @@ function showStory(i) {
 }
 function openStory(thenStart) { storyThenStart = thenStart; showStory(0); $('storyModal').hidden = false; }
 function closeStory() {
-  $('storyModal').hidden = true; lsSet('lr_story2', '1');
+  $('storyModal').hidden = true; lsSet('lr_story3', '1');
   if (storyThenStart) start();
 }
 $('storyNext').addEventListener('click', () => { Sound.init(); Sound.sfx('ui'); if (storyIdx < STORY.length - 1) showStory(storyIdx + 1); else closeStory(); });
 $('storySkip').addEventListener('click', () => { Sound.sfx('ui'); closeStory(); });
 $('storyBtn').addEventListener('click', () => { Sound.init(); Sound.sfx('ui'); openStory(false); });
-$('startBtn').addEventListener('click', () => { Sound.init(); if (!lsGet('lr_story2')) openStory(true); else start(); });
+$('startBtn').addEventListener('click', () => { Sound.init(); if (!lsGet('lr_story3')) openStory(true); else start(); });
 $('againBtn').addEventListener('click', start);
 $('homeBtn').addEventListener('click', () => { Sound.sfx('ui'); $('result').hidden = true; showTitle(true); });
 $('rankBtn').addEventListener('click', () => { Sound.init(); Sound.sfx('ui'); if (ghMode) loadGitHub(); else renderBoards(); $('rankModal').hidden = false; });
@@ -1464,10 +1518,44 @@ function syncPickers() {
   $('charDesc').textContent = `${CH().name} · ${CH().desc}`;
   $('mapName').textContent = M().name;
 }
+// ---------- YouTube background music: the official embedded player, kept visible while it plays ----------
+const YT_ID = 'an2Jh3ouLz8';
+const ytAllowed = !(window.claude && window.claude.use);
+let musicMode = ytAllowed && lsGet('lr_music') === 'yt' ? 'yt' : 'game', ytPlayer = null, ytReady = false, ytWantPlay = false, ytLoading = false;
+function loadYT() {
+  if (ytPlayer || ytLoading || !ytAllowed) return;
+  ytLoading = true;
+  window.onYouTubeIframeAPIReady = () => {
+    ytPlayer = new YT.Player('ytPlayer', { width: 200, height: 200, videoId: YT_ID,
+      playerVars: { playlist: YT_ID, loop: 1, playsinline: 1, rel: 0 },
+      events: {
+        onReady: () => { ytReady = true; ytVolume(); if (ytWantPlay && musicMode === 'yt') ytPlayer.playVideo(); },
+        onError: () => { toast('이 곡은 게임 안에서 재생할 수 없어요'); setMusic('game'); },
+      } });
+  };
+  const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api';
+  sc.onerror = () => { ytLoading = false; toast('유튜브에 연결하지 못했어요'); setMusic('game'); };
+  document.head.append(sc);
+}
+function ytVolume() { if (!ytReady) return; if (Sound.mode() === 2) ytPlayer.mute(); else { ytPlayer.unMute(); ytPlayer.setVolume(70); } }
+function ytPlay() { ytWantPlay = true; if (ytReady) ytPlayer.playVideo(); }
+function setMusic(m) {
+  musicMode = m; lsSet('lr_music', m);
+  $('mus-game').setAttribute('aria-pressed', String(m === 'game')); $('mus-yt').setAttribute('aria-pressed', String(m === 'yt'));
+  $('musicDesc').textContent = m === 'yt' ? '유튜브 곡 · 오른쪽 위 창에서 재생' : '맵마다 다른 게임 음악';
+  Sound.setExternalMusic(m === 'yt');
+  $('ytBox').hidden = m !== 'yt';
+  if (m === 'yt') loadYT(); else { ytWantPlay = false; if (ytReady) ytPlayer.pauseVideo(); }
+}
+if (!ytAllowed) $('musicSec').hidden = true;
+$('mus-game').addEventListener('click', () => { Sound.init(); Sound.sfx('ui'); setMusic('game'); if (running) Sound.startMusic(mapId); });
+$('mus-yt').addEventListener('click', () => { Sound.init(); Sound.sfx('ui'); setMusic('yt'); ytPlay(); });
+$('ytClose').addEventListener('click', () => { Sound.sfx('ui'); setMusic('game'); if (running) Sound.startMusic(mapId); });
+setMusic(musicMode);
 $('snd').textContent = SND_LABEL[Sound.mode()];
 $('snd').addEventListener('click', (e) => {
   e.stopPropagation(); Sound.init();
-  const m = Sound.cycle(); $('snd').textContent = SND_LABEL[m];
+  const m = Sound.cycle(); $('snd').textContent = SND_LABEL[m]; ytVolume();
   if (m === 0 && running) Sound.startMusic(mapId);
   Sound.sfx('ui');
 });
